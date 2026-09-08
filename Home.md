@@ -25,6 +25,7 @@ SmartParts bridges the gap between your physical inventory and major electronic 
 ### 🛠️ Developer Documentation
 * **[Architecture Overview](Architecture)**: Understanding the data pipeline (Fetch -> Merge -> Sanitize -> Create).
 * **[Adding a New Supplier API](Adding-Suppliers)**: Guidelines for writing new API wrappers.
+* **[REST API Reference](API-Reference)**: Token-authenticated external API for programmatic MPN lookup and part ingestion (`/api/v1/`).
 
 ---
 
