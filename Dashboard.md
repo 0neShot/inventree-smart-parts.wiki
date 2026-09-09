@@ -6,6 +6,7 @@ Accessible at:
 ```
 https://<your-inventree-url>/plugin/smartparts/
 ```
+Or directly from the InvenTree navigation sidebar under **Plugin provided** &rarr; **SmartParts**.
 
 ---
 
