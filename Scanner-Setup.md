@@ -76,6 +76,24 @@ SmartParts includes a built-in testing utility so you can verify your hardware w
 
 ---
 
+## 🌐 Global UI Scanning & Native Barcode Discrimination
+
+SmartParts injects its hardware scanner listener globally into the InvenTree web frontend (`/web/...`). Scanning works from any screen (Part details, Stock views, Dashboard, Settings) without manual focus or opening specific dialogs:
+
+### 1. Native InvenTree Barcodes
+When scanning internal InvenTree barcodes, SmartParts discriminates internal objects from supplier MPNs and routes immediately without false part-import prompts:
+* **Stock Locations (`{"stocklocation": <id>}` or `INV-SL<id>`):** Navigates directly to `/web/stock/location/<id>/`.
+* **Stock Items (`{"stockitem": <id>}` or `INV-SI<id>`):** Navigates directly to `/web/stock/item/<id>/`.
+* **Internal Parts (`{"part": <id>}` or `INV-PA<id>`):** Navigates directly to `/web/part/<id>/`.
+* **Unrecognized / Deleted internal objects:** Display an informational warning toast; under no circumstances will internal payloads prompt the user to import a new part.
+
+### 2. Distributor Barcodes (Mouser, DigiKey, etc.)
+When scanning 2D DataMatrix packaging:
+* **Existing Part:** Directly navigates to the part's detail page (`/web/part/<id>/`).
+* **Unknown Part:** Prompts a confirmation modal with the sanitized MPN string offering to open the SmartParts import wizard.
+
+---
+
 ## Next Steps
 
 * Discover how the zero-click warehouse kiosk operates in [The PureScan Terminal](PureScan-Terminal).
