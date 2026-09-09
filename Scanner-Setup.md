@@ -1,29 +1,82 @@
-When scanning professional DataMatrix codes (e.g., from manufacturers like Würth, Texas Instruments, or distributors like Mouser), the data fields (MPN, SKU, Quantity) are separated by a special invisible control character called the **Group Separator (GS)**, technically known as `\x1D` (ASCII 29).
+# Hardware Barcode Scanner Setup
 
-#### ⚠️ The Problem with Keyboard Emulation (HID)
-By default, most barcode scanners (including the **Netum L8BL Pro**) operate in "Keyboard Wedge" mode. Standard operating systems (Windows/Linux/Mac) treat the scanner as a physical keyboard. Because `\x1D` is a control character and not a printable key, **the OS swallows it, making it invisible to InvenTree.**
+This guide explains how to properly configure physical 2D barcode scanners to transmit ANSI MH10.8.2 / ISO/IEC 15434 DataMatrix barcodes into InvenTree without data corruption.
 
-If the GS character is missing, this plugin cannot cleanly tokenize the fields and has to rely on a fallback heuristic engine to "guess" the data structure, which is slower and less reliable.
+---
 
-#### Solution: Character Replacement
-To fix this, you must configure your hardware scanner to intercept the invisible `\x1D` character inside its internal firmware and convert it into a printable character before transmitting it to the PC. 
+## ⚠️ The Keyboard Wedge Challenge
 
-This plugin natively supports the **Tilde (`~`)** as a substitute for the GS character.
+When scanning component packaging from distributors like **Mouser**, **DigiKey**, or manufacturers like **Texas Instruments** and **Würth Elektronik**, data fields (MPN, Quantity, Batch, Supplier SKU) are delimited by an invisible ASCII control character: the **Group Separator (GS)**, technically `\x1D` (ASCII 29).
 
-#### 🔧 Step-by-Step Configuration (Netum Scanners)
-If you are using a **Netum L8BL Pro** (which I used) or any compatible Netum barcode scanner, follow these steps using the official Netum Plugin configuration:
+### The Problem with Default Scanner Modes
+By default, most handheld scanners (including the **Netum L8BL Pro**) operate in standard USB Keyboard Emulation (HID Wedge) mode. Because `\x1D` is an invisible non-printable control character, **standard operating systems (Windows, macOS, Linux) swallow it entirely**.
 
-1. Open the Netum configuration documentation for character replacement: [Netum Edit - Replace Plugin Docs](https://doc3.netum.net/plugins/edit-replace.html).
-2. Scan the required setup barcodes to enable the "Character Replace" feature.
-3. Configure the scanner with the following parameters:
-   * **Target Character (HEX):** `\x1D` (The invisible Group Separator)
-   * **Replacement Character (HEX):** `~`  (The printable Tilde character)
-4. Save the settings on your scanner.
+Without delimiters, a barcode containing:
+```
+[)>06 1PSTM32F103C8T6 Q10 1T2134 30PMSR123
+```
+Arrives at InvenTree as an unbroken string:
+```
+[)>061PSTM32F103C8T6Q101T213430PMSR123
+```
+This forces SmartParts to fall back to heuristic parsing, which is slower and risks ambiguity in complex part numbers.
 
-#### 🧪 Verifying your Setup
-You don't need external tools to check if your configuration worked. I have integrated a **Hardware Scanner Testing Utility** directly into the SmartParts plugin dashboard.
+---
 
-1. Navigate to the SmartParts Dashboard page in InvenTree.
-2. Open the API Settings.
-3. Scan a component with the Scanner Diagnostic Tool. 
-4. If configured correctly, you should explicitly see the `~` characters splitting up the vendor data strings in the test log. Once verified, the primary high-speed parsing engine will automatically handle all your inputs perfectly!
+## 🔧 The Solution: Character Replacement
+
+To resolve this, configure your physical scanner firmware to intercept the invisible `\x1D` character internally and convert it into a printable character before sending keystrokes to the PC.
+
+SmartParts natively supports the **Tilde (`~`)** as the standard replacement for the Group Separator.
+
+---
+
+## 📋 Step-by-Step Configuration (Netum Scanners)
+
+If using a **Netum L8BL Pro** or any compatible Netum barcode scanner:
+
+1. Open the official Netum character replacement guide: [Netum Edit - Replace Plugin Documentation](https://doc3.netum.net/plugins/edit-replace.html).
+2. Scan the setup barcode to enter **Program Mode**.
+3. Scan the barcode to enable the **Character Replace** feature.
+4. Set the replacement rule:
+   * **Target Character (HEX):** `1D` (Invisible ASCII Group Separator)
+   * **Replacement Character (HEX):** `7E` (Printable ASCII Tilde `~`)
+5. Scan the **Save & Exit** barcode on your scanner manual.
+
+> 📸 **TODO (Screenshot):** [Netum scanner programming sheet with Character Replace setup barcodes highlighted.]
+
+---
+
+## 🔍 Configuring Other Scanner Brands (Zebra, Honeywell, Datalogic)
+
+Most industrial 2D imagers support character replacement (also known as Data Formatting or ADF):
+
+* **Zebra (Symbol):** In Zebra 123Scan, create an Advanced Data Formatting (ADF) rule: *Replace String `\x1D` with `~`*.
+* **Honeywell:** In EZConfig for Scanning, configure *Data Formatting > Replace Character: `\x1D` with `~`*.
+* **Datalogic:** In Aladdin, set *Data Editing > Character Replacement*.
+
+> ✍️ **TODO (User Input):** [Document specific scanner model numbers and custom firmware profiles deployed in your warehouse.]
+
+---
+
+## 🧪 Verifying Scanner Configuration
+
+SmartParts includes a built-in testing utility so you can verify your hardware without external terminal tools:
+
+1. Open **The SmartParts Dashboard** in InvenTree (`/plugin/smartparts/`).
+2. Open **API Settings > Scanner Diagnostics**.
+3. Scan a distributor component label.
+4. Verify that you clearly see `~` characters separating vendor fields:
+   ```text
+   [)>06~1PSTM32F103C8T6~Q10~1T2134~30PMSR123
+   ```
+5. When verified, SmartParts' high-speed stage-1 parser will automatically extract the MPN, quantity, batch, and SKU instantly.
+
+> 📸 **TODO (Screenshot):** [SmartParts Scanner Diagnostic Tool showing clean tilde-delimited barcode output.]
+
+---
+
+## Next Steps
+
+* Discover how the zero-click warehouse kiosk operates in [The PureScan Terminal](PureScan-Terminal).
+* Review overall system architecture in [Architecture Overview](Architecture).

@@ -1,73 +1,60 @@
 # REST API Reference
 
-SmartParts exposes a token-authenticated REST API for programmatic access under:
+SmartParts exposes a token-authenticated REST API for programmatic component lookup, diagnostic inspection, and automated ingestion under:
 
 ```
-/plugin/smartparts/api/v1/
+/plugin/smartparts/api/
 ```
 
-This allows external scripts, CI pipelines, and warehouse automation tools to look up MPNs and optionally import parts into InvenTree without using the browser UI.
+This interface enables external scripts, warehouse automation systems, CAD tools, and CI/CD pipelines to query distributors and ingest components directly into InvenTree without using a browser.
 
 ---
 
 ## Authentication
 
-All API v1 endpoints require authentication. Two methods are supported:
+All SmartParts API endpoints require valid authentication via one of two methods:
 
 ### 1. InvenTree API Token (Recommended)
+Generate an API token in InvenTree under **User Profile > API Tokens**. For automated systems, use a dedicated service user account with `part.view_part` and `part.add_part` permissions.
 
-Obtain a token from InvenTree:
-
-```bash
-curl -X POST https://your-inventree.example.com/api/user/token/ \
-  -H "Content-Type: application/json" \
-  -d '{"username": "admin", "password": "yourpassword"}'
-```
-
-Response:
-```json
-{ "token": "abc123yourtokenhere" }
-```
-
-Pass the token in the `Authorization` HTTP header on all subsequent requests:
-
+Pass the token in the `Authorization` HTTP header on all requests:
 ```http
-Authorization: Token abc123yourtokenhere
+Authorization: Token 0123456789abcdef0123456789abcdef01234567
 ```
+
+> 🔑 **TODO (Configuration):** [Enter your InvenTree API Token and production domain URL.]
 
 ### 2. Active Browser Session
-
-Standard Django session authentication (cookie-based) is also accepted, so existing web sessions continue to work seamlessly.
+Django session authentication (cookie-based) is accepted, so calls made from client-side extensions or scripts sharing a browser session work seamlessly.
 
 ---
 
-## Endpoints
+## 📡 Endpoints
 
-### POST api/v1/import/
+### 1. Single-Shot Import Endpoint
+**Path:** `POST /plugin/smartparts/api/v1/import/`  
+**CSRF:** Exempt (`@csrf_exempt`)  
+**Permission:** `part.view_part` (lookup/preview), `part.add_part` (when `auto_create=True` and `dry_run=False`)
 
-**Full path:** `POST /plugin/smartparts/api/v1/import/`
-
-Single-shot MPN lookup and optional part ingestion. Queries all enabled distributor APIs, merges the results according to priority, runs category mapping and duplicate detection, and optionally creates the part in InvenTree — all in one call.
+Performs distributor lookups, merges results, executes fuzzy category mapping, detects duplicates, and optionally creates the part in InvenTree in a single atomic call.
 
 #### Request Headers
-
 ```http
 Content-Type: application/json
-Authorization: Token <your-token>
+Authorization: Token <your-inventree-token>
 ```
 
 #### Request Body Parameters
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `mpn` | string | **required** | Manufacturer Part Number to look up |
-| `auto_create` | boolean | `false` | Set `true` to persist the part in InvenTree |
-| `dry_run` | boolean | `false` | If `true`, runs all lookup & mapping logic but makes **no DB writes**, even if `auto_create=true` |
-| `update_existing` | boolean \| null | `null` | `null` = use plugin's **Duplicate Part Action** setting; `true` / `false` = explicit override |
-| `full_response` | boolean | `false` | Include the full merged `PartData`, per-source dictionaries, parameters, and supplier data |
+| `mpn` | `string` | **required** | Manufacturer Part Number to look up. |
+| `auto_create` | `bool` | `false` | Set `true` to persist the part, manufacturer, and supplier links in InvenTree. |
+| `dry_run` | `bool` | `false` | When `true`, forces no database writes regardless of `auto_create`. |
+| `update_existing` | `bool \| null` | `null` | `null` = follow plugin's `DUPLICATE_ACTION` setting; `true` = update existing part; `false` = skip. |
+| `full_response` | `bool` | `false` | When `true`, includes full merged `PartData`, per-source raw payloads, and normalized parameters. |
 
-#### Concise Response (Default, `auto_create=false` or `dry_run=true`)
-
+#### Concise Response (`auto_create=false` or `dry_run=true`)
 ```json
 {
   "mpn": "STM32F103C8T6",
@@ -77,7 +64,7 @@ Authorization: Token <your-token>
   "category_suggestion": {
     "id": 12,
     "path": "ICs > Microcontrollers",
-    "score": 91,
+    "score": 91.5,
     "distributor_category": "Microcontrollers - MCU"
   },
   "duplicate": {
@@ -91,208 +78,149 @@ Authorization: Token <your-token>
   "action": null,
   "part_id": null,
   "part_name": null,
+  "dropped_parameters": [
+    { "supplier_key": "RohsStatus", "value": "ROHS3 Compliant", "reason": "not_in_category_templates" }
+  ],
   "message": "",
   "errors": []
 }
 ```
 
-#### Response when Part is Created (`auto_create=true`, `dry_run=false`)
-
-```json
-{
-  "mpn": "STM32F103C8T6",
-  "found": true,
-  "manufacturer": "STMicroelectronics",
-  "description": "IC MCU 32BIT 64KB FLASH 48LQFP",
-  "category_suggestion": {
-    "id": 12,
-    "path": "ICs > Microcontrollers",
-    "score": 91,
-    "distributor_category": "Microcontrollers - MCU"
-  },
-  "duplicate": {
-    "is_duplicate": false
-  },
-  "sources_queried": ["mouser", "digikey", "lcsc"],
-  "sources_found": ["mouser", "lcsc"],
-  "dry_run": false,
-  "auto_create": true,
-  "created": true,
-  "action": "created",
-  "part_id": 142,
-  "part_name": "STM32F103C8T6",
-  "message": "Part created successfully",
-  "errors": []
-}
-```
-
-`action` is one of: `"created"`, `"updated"`, or `"skipped"`.
-
-#### Full Response Additions (`full_response=true`)
-
-When `full_response=true`, the response additionally includes:
-
-| Key | Type | Description |
-|---|---|---|
-| `merged` | object | Full merged `PartData` dictionary (all fields, normalized parameters) |
-| `sources` | object | Per-source dictionaries: `{"mouser": {...}, "lcsc": {...}, ...}` |
-| `parameters` | array | Normalized parameter list from the merged result |
-| `supplier_data` | array | Aggregated supplier cards (used to create `SupplierPart` records) |
-
-#### Required Permissions
-
-| Scenario | Required Permission |
-|---|---|
-| `auto_create=false` or `dry_run=true` | None beyond valid authentication |
-| `auto_create=true` and `dry_run=false` | `part.add_part` |
-
-#### Examples
-
-**cURL — Dry Run Preview:**
-```bash
-curl -X POST https://inventree.example.com/plugin/smartparts/api/v1/import/ \
-  -H "Authorization: Token abc123yourtokenhere" \
-  -H "Content-Type: application/json" \
-  -d '{"mpn": "STM32F103C8T6", "dry_run": true, "full_response": true}'
-```
-
-**cURL — Ingest Part:**
-```bash
-curl -X POST https://inventree.example.com/plugin/smartparts/api/v1/import/ \
-  -H "Authorization: Token abc123yourtokenhere" \
-  -H "Content-Type: application/json" \
-  -d '{"mpn": "STM32F103C8T6", "auto_create": true}'
-```
-
-**Python Script:**
-```python
-import requests
-
-BASE_URL = "https://inventree.example.com"
-TOKEN = "abc123yourtokenhere"
-HEADERS = {
-    "Authorization": f"Token {TOKEN}",
-    "Content-Type": "application/json"
-}
-
-# 1. Preview lookup (dry run)
-resp = requests.post(
-    f"{BASE_URL}/plugin/smartparts/api/v1/import/",
-    headers=HEADERS,
-    json={"mpn": "STM32F103C8T6", "dry_run": True, "full_response": True}
-)
-resp.raise_for_status()
-data = resp.json()
-if data["found"]:
-    print(f"Found: {data['manufacturer']} - {data['description']}")
-    if data["category_suggestion"]:
-        print(f"Category: {data['category_suggestion']['path']}")
-
-# 2. Ingest part
-create_resp = requests.post(
-    f"{BASE_URL}/plugin/smartparts/api/v1/import/",
-    headers=HEADERS,
-    json={"mpn": "STM32F103C8T6", "auto_create": True}
-)
-result = create_resp.json()
-if result.get("created"):
-    print(f"Created part ID: {result['part_id']} ({result['part_name']})")
-```
+#### Full Response Fields (`full_response=true`)
+When `full_response=true`, the following dictionary objects are added to the JSON root:
+* `merged`: Full merged `PartData` dictionary.
+* `sources`: Per-distributor raw dictionaries (`{"mouser": {...}, "digikey": null, ...}`).
+* `parameters`: List of whitelisted, normalized technical parameters.
+* `supplier_data`: Aggregated supplier cards, stock, and price break arrays.
+* `dropped_parameters`: Audit list of all parameters filtered out by `LIMIT_PARAMETERS_TO_CATEGORY`.
 
 ---
 
-### POST api/v1/raw-lookup/
+### 2. Raw Distributor Diagnostic Endpoint
+**Path:** `POST /plugin/smartparts/api/v1/raw-lookup/`  
+*(Also referenced conceptually as `api/distributors/raw/`)*  
+**Permission:** `part.view_part`
 
-**Full path:** `POST /plugin/smartparts/api/v1/raw-lookup/`
+Queries all enabled distributors and returns raw, unmerged JSON responses per distributor. Bypasses category mapping, deduplication, and parameter normalization.
 
-Developer and diagnostics endpoint. Queries all enabled distributor APIs and returns the raw dictionary response per distributor. No merging, category mapping, or duplicate detection is applied.
-
-#### Request Headers
-
-```http
-Content-Type: application/json
-Authorization: Token <your-token>
+#### Request Body
+```json
+{
+  "mpn": "STM32F103C8T6"
+}
 ```
 
-#### Request Body Parameters
-
-| Field | Type | Default | Description |
-|---|---|---|---|
-| `mpn` | string | **required** | Manufacturer Part Number to look up |
-
-#### Response
-
+#### Response Structure
 ```json
 {
   "mpn": "STM32F103C8T6",
   "sources": {
-    "mouser": {
-      "mpn": "STM32F103C8T6",
-      "manufacturer": "STMicroelectronics",
-      "description": "ARM Microcontrollers - MCU ...",
-      "stock_available": 4320
-    },
+    "mouser": { "mpn": "STM32F103C8T6", "stock_available": 4320, "description": "..." },
     "digikey": { "error": "disabled" },
-    "lcsc": {
-      "mpn": "STM32F103C8T6",
-      "supplier_sku": "C8734"
-    },
+    "lcsc": { "mpn": "STM32F103C8T6", "supplier_sku": "C8734" },
     "element14": { "error": "disabled" },
     "tme": null
   },
   "queried_at": "2026-09-08T11:00:00Z"
 }
 ```
-
-**Distributor Result Values:**
-
-| Value | Meaning |
-|---|---|
-| `{ ... }` | Successfully queried and returned a part data dictionary |
-| `null` | Enabled distributor queried, but no matching part found |
-| `{"error": "disabled"}` | Distributor disabled in plugin settings (not queried) |
-| `{"error": "<msg>"}` | Distributor enabled but encountered an API or network exception |
-
-All 5 distributor keys (`mouser`, `digikey`, `lcsc`, `element14`, `tme`) are always present in `sources`.
-
-#### Required Permission
-
-`part.view_part`
-
-#### cURL Example
-
-```bash
-curl -X POST https://inventree.example.com/plugin/smartparts/api/v1/raw-lookup/ \
-  -H "Authorization: Token abc123yourtokenhere" \
-  -H "Content-Type: application/json" \
-  -d '{"mpn": "STM32F103C8T6"}'
-```
+* Note: All 5 known distributor tokens are always present. Disabled sources return `{"error": "disabled"}`.
 
 ---
 
-## Error Reference
+### 3. Category Parameter Whitelist Endpoint
+**Path:** `GET /plugin/smartparts/api/category/parameters/?category_id=<id>`  
+**Path:** `POST /plugin/smartparts/api/category/parameters/`  
+**Permission:** `part.view_part`
 
-All error responses return a standardized JSON structure:
+Returns the parameter templates defined for a category hierarchy (with ancestor inheritance and child-over-parent precedence) and optionally tests a list of candidate attributes against that whitelist.
 
+#### Request Body (POST)
 ```json
 {
-  "error": "Human-readable error explanation"
+  "category_id": 12,
+  "attributes": [
+    { "name": "Resistance", "value": "10k" },
+    { "name": "Factory Packaging", "value": "Tape & Reel" }
+  ]
 }
 ```
 
-| HTTP Status | Meaning | Common Causes |
-|---|---|---|
-| `400 Bad Request` | Invalid payload | Missing or malformed JSON body, missing required `mpn` field |
-| `401 Unauthorized` | Authentication failed | Missing `Authorization` header, invalid or expired InvenTree token |
-| `403 Forbidden` | Permission denied | User lacks required InvenTree permission (`part.view_part` or `part.add_part`) |
-| `405 Method Not Allowed` | Invalid HTTP method | Calling with GET, PUT, etc. (endpoints require POST) |
-| `500 Internal Server Error` | Server error | Plugin failed to load or unexpected internal exception |
+#### Response
+```json
+{
+  "category_id": 12,
+  "category_path": "Passives > Resistors",
+  "structural": false,
+  "templates": [
+    { "name": "Resistance", "units": "Ω" },
+    { "name": "Tolerance", "units": "%" }
+  ],
+  "accepted_parameters": [
+    { "name": "Resistance", "value": "10", "unit": "kΩ" }
+  ],
+  "dropped_parameters": [
+    { "supplier_key": "Factory Packaging", "value": "Tape & Reel", "reason": "not_in_category_templates" }
+  ]
+}
+```
 
 ---
 
-## Operational Notes
+## 💻 Code Examples
 
-- **CSRF Exemption:** API v1 endpoints are `@csrf_exempt` to facilitate machine-to-machine integration.
-- **Distributor Rate Limiting:** Rate limiting is handled internally per distributor client.
-- **Workflow Recommendation:** Use `dry_run=true` to validate search and category mapping before executing with `auto_create=true`.
-- **Duplicate Handling:** When `update_existing` is omitted or `null`, SmartParts respects the plugin's **Duplicate Part Action** configuration (`skip` vs `update`). Pass `update_existing: true` or `update_existing: false` to override this per call.
+### cURL: Dry-Run Inspection
+```bash
+curl -X POST https://inventree.example.com/plugin/smartparts/api/v1/import/ \
+  -H "Authorization: Token your_token_here" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mpn": "STM32F103C8T6",
+    "dry_run": true,
+    "full_response": true
+  }'
+```
+
+### Python: Automated Ingestion Script
+```python
+import requests
+
+BASE_URL = "https://inventree.example.com"
+TOKEN = "your_token_here"
+HEADERS = {
+    "Authorization": f"Token {TOKEN}",
+    "Content-Type": "application/json"
+}
+
+# 1. Preview component lookup
+resp = requests.post(
+    f"{BASE_URL}/plugin/smartparts/api/v1/import/",
+    headers=HEADERS,
+    json={"mpn": "STM32F103C8T6", "dry_run": True, "full_response": True}
+)
+resp.raise_for_status()
+preview = resp.json()
+
+if preview["found"]:
+    print(f"Found: {preview['manufacturer']} - {preview['description']}")
+    print(f"Suggested Category: {preview['category_suggestion']['path']}")
+
+    # 2. Ingest part into database
+    create_resp = requests.post(
+        f"{BASE_URL}/plugin/smartparts/api/v1/import/",
+        headers=HEADERS,
+        json={"mpn": "STM32F103C8T6", "auto_create": True}
+    )
+    result = create_resp.json()
+    if result.get("created"):
+        print(f"Successfully created Part ID: {result['part_id']} ({result['part_name']})")
+```
+
+> ✍️ **TODO (User Input):** [Document internal scripts, ERP integrations, or automated receiving tools connecting to this REST API.]
+
+---
+
+## Next Steps
+
+* Review parameter inheritance mechanics in [Parameter Engine & Normalization](Parameter-Engine).
+* Review overall plugin data pipeline in [Architecture Overview](Architecture).
