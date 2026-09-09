@@ -96,7 +96,8 @@ When scanning internal InvenTree barcodes or QR codes, SmartParts discriminates 
 ### 2. Distributor Barcodes (Mouser, DigiKey, etc.)
 When scanning 2D DataMatrix packaging:
 * **Existing Part:** Directly navigates to the part's detail page (`/web/part/<id>/`).
-* **Unknown Part:** Prompts a confirmation modal with the sanitized MPN string offering to open the SmartParts import wizard.
+* **Unknown Part (General Pages):** Prompts a confirmation modal with the sanitized MPN string offering to open the SmartParts import wizard.
+* **On SmartParts Dashboard & Panels (Context-Aware Suppression):** When scanning while already viewing the SmartParts dashboard (`/plugin/smartparts/`) or the embedded SmartParts panel (`smartparts-panel`), the global redirect modal is completely suppressed. The scan is passed directly to the active page/panel search in the background without UI collision or obstruction.
 
 ---
 
