@@ -81,7 +81,13 @@ SmartParts includes a built-in testing utility so you can verify your hardware w
 SmartParts injects its hardware scanner listener globally into the InvenTree web frontend (`/web/...`). Scanning works from any screen (Part details, Stock views, Dashboard, Settings) without manual focus or opening specific dialogs:
 
 ### 1. Native InvenTree Barcodes
-When scanning internal InvenTree barcodes, SmartParts discriminates internal objects from supplier MPNs and routes immediately without false part-import prompts:
+When scanning internal InvenTree barcodes or QR codes, SmartParts discriminates internal objects from supplier MPNs and routes immediately to the native React UI without false part-import prompts:
+* **Purchase Orders (`{"purchaseorder": <id>}` or `{"purchase_order": <id>}`):** Navigates directly to `/web/purchasing/purchase-order/<id>/`.
+* **Build / Manufacturing Orders (`{"build": <id>}` or `{"build_order": <id>}`):** Navigates directly to `/web/manufacturing/build-order/<id>/`.
+* **Sales Orders (`{"salesorder": <id>}` or `{"sales_order": <id>}`):** Navigates directly to `/web/sales/sales-order/<id>/`.
+* **Return Orders (`{"returnorder": <id>}` or `{"return_order": <id>}`):** Navigates directly to `/web/sales/return-order/<id>/`.
+* **Supplier Parts (`{"supplierpart": <id>}` or `{"supplier_part": <id>}`):** Navigates directly to `/web/purchasing/supplier-part/<id>/`.
+* **Manufacturer Parts (`{"manufacturerpart": <id>}` or `{"manufacturer_part": <id>}`):** Navigates directly to `/web/part/manufacturer-part/<id>/`.
 * **Stock Locations (`{"stocklocation": <id>}` or `INV-SL<id>`):** Navigates directly to `/web/stock/location/<id>/`.
 * **Stock Items (`{"stockitem": <id>}` or `INV-SI<id>`):** Navigates directly to `/web/stock/item/<id>/`.
 * **Internal Parts (`{"part": <id>}` or `INV-PA<id>`):** Navigates directly to `/web/part/<id>/`.
