@@ -119,8 +119,6 @@ Persists the validated records inside a Django `transaction.atomic` block:
 4. **Parameter Records:** Inserts accepted `PartParameter` records linked to their canonical templates.
 5. **Image Ingestion:** Downloads component images into InvenTree's media root with browser User-Agent headers to prevent CDN hotlinking blocks.
 
-> 📸 **TODO (Screenshot):** [System architecture diagram or infrastructure deployment map.]
-
 ---
 
 ## Next Steps
