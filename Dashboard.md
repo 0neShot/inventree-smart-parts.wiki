@@ -13,8 +13,7 @@ Or directly from the InvenTree navigation sidebar under **Plugin provided** &rar
 ## Overview & Search Interface
 
 The dashboard combines high-speed multi-distributor API querying with real-time barcode listening.
-
-> 📸 **TODO (Screenshot):** [SmartParts Dashboard search bar with active distributor status badges (Mouser, DigiKey, etc.).]
+<img width=80% height=80% alt="image" src="https://github.com/user-attachments/assets/62832866-6474-417a-8176-ead034be45df" />
 
 ### Initiating a Search
 
@@ -29,7 +28,7 @@ You can search for components in two ways:
 
 Once distributors return results, SmartParts merges the highest-confidence data and opens the **Live Component Editor**.
 
-> 📸 **TODO (Screenshot):** [Live Editor modal displaying component image, core metadata, category selector, and parameter table.]
+<img width=80% height=80% alt="Editing" src="https://github.com/user-attachments/assets/fbe0b652-164a-473f-8753-6d5b64043f88" />
 
 ### 1. Core Part Information
 * **Part Name & MPN:** Pre-filled with the exact MPN.
@@ -55,7 +54,7 @@ In InvenTree, categories designated as **Structural** serve exclusively as group
 * **Auto-Descent:** If the fuzzy engine matches a structural category, it automatically attempts to descend to the highest-scoring non-structural leaf child.
 * **Pre-Flight Safety:** If a structural category is somehow selected, an alert banner warns the operator, and the part creation pipeline rejects the save to prevent orphaned database records.
 
-> 📸 **TODO (Screenshot):** [Category selection dropdown highlighting non-structural leaves vs disabled structural headers.]
+<img width=40% height=40% alt="image" src="https://github.com/user-attachments/assets/8ab7e497-f2a3-4962-bfcb-c11e02c11b32" />
 
 ---
 
@@ -98,7 +97,7 @@ Before completing the import, you can optionally receive physical stock immediat
 * **Batch / Lot Code:** Record the manufacturer lot code or date code.
 * **Print Label:** Automatically trigger a barcode label print job to your configured label printer plugin upon creation.
 
-> ✍️ **TODO (User Input):** [Document internal receiving bin locations and default stockroom routing rules.]
+<img width=70% height=70% alt="image" src="https://github.com/user-attachments/assets/8ccaaf68-8759-4f0d-8d75-249d44c2501e" />
 
 ---
 
