@@ -59,6 +59,7 @@ Parameters from all responding distributors are combined. If Mouser provides *Op
 ### 3. Price Breaks and Stock Preservation
 Price breaks and stock levels are never averaged or discarded. They are preserved per supplier and attached as individual cards:
 * Each supplier card retains its distinct currency, minimum order quantity, order multiples, and volume price tiers.
+<img width=70% height=70% alt="image" src="https://github.com/user-attachments/assets/a8bba6bb-f436-49ad-b97c-9a3952f2f540" />
 
 ---
 
@@ -80,8 +81,6 @@ When SmartParts persists the component to InvenTree, it generates a complete rel
           ├── Tolerance: 1 %
           └── Power: 125 mW
 ```
-
-> 📸 **TODO (Screenshot):** [InvenTree Part Detail page displaying multiple linked SupplierPart records and price break tables.]
 
 ---
 
