@@ -14,8 +14,7 @@ Located within the SmartParts Dashboard under **API Settings > Scanner Diagnosti
 * Verifies whether your scanner transmits the invisible ASCII 29 Group Separator (`\x1D`) or its configured substitute (`~` Tilde).
 * If scans appear as one long un-delimited string, refer to the [Hardware Scanner Setup](Scanner-Setup) guide.
 
-> 📸 **TODO (Screenshot):** [Scanner Diagnostic Tool modal displaying raw captured DataMatrix barcode strings.]
-
+<img width=90% height=90% alt="image" src="https://github.com/user-attachments/assets/408b7089-50c3-4175-8667-d7fb24a711ac" />
 ---
 
 ### 2. Distributor Connection Tester
@@ -77,25 +76,6 @@ SmartParts maintains a dedicated activity log for auditability:
 ### 5. Part Images Show Broken Placeholders
 * **Cause:** When running InvenTree in production (`DEBUG=False`) without a reverse proxy (Nginx/Caddy), media files served by Django can be blocked.
 * **Fix:** SmartParts automatically mounts an auth-exempt route for `/media/` on startup. If broken images persist, verify that Docker volume permissions allow the InvenTree worker to write to `/home/inventree/data/media/`.
-
----
-
-## 🛠️ Server & Container Debugging
-
-For deep server-side diagnostics, inspect the InvenTree Docker containers:
-
-```bash
-# View live container logs
-docker compose logs -f inventree-server
-
-# If using the development Makefile
-make logs
-
-# Open an interactive Django shell inside InvenTree
-make shell
-```
-
-> ✍️ **TODO (User Input):** [Document internal IT escalation contacts and API key renewal schedules.]
 
 ---
 
