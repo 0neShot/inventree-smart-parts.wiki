@@ -52,8 +52,6 @@ SmartParts connects to five major component distributors. Enable only the suppli
 * **Authentication:** None required (uses public catalog search endpoints).
 * **Settings:**
   * `LCSC_ENABLED` *(boolean, default: `True`)*: Enable or disable LCSC lookup.
-* **Operational Notes:**
-  * SmartParts enforces a minimum request interval of 1.0 second to respect LCSC's public infrastructure.
 
 ---
 
