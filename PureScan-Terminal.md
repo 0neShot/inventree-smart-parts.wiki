@@ -17,7 +17,7 @@ Traditional web UIs require constant switching between a handheld scanner, a key
 * **Industrial High-Contrast UI:** Large typography and clear status colors visible from across a warehouse workbench.
 * **Audio & Visual Feedback:** Distinct audio tones and full-screen color flashes confirm successful scans or highlight errors without requiring the operator to inspect fine text.
 
-> 📸 **TODO (Screenshot):** [PureScan Kiosk Terminal interface in full-screen operational mode.]
+<img width=90% height=90% alt="image" src="https://github.com/user-attachments/assets/5d3e93e0-5b36-482a-bfad-7bff02bec0b7" />
 
 ---
 
@@ -86,9 +86,9 @@ https://<your-inventree-url>/plugin/smartparts/purescan/commands/
 
 Print and mount this sheet at every scanning station or laminate it to the operator's workbench.
 
-> 📸 **TODO (Screenshot):** [Printable PureScan Command Barcode Sheet preview.]
+<img width=90% height=90% alt="Bildschirmfoto 2026-09-11 um 20 44 20" src="https://github.com/user-attachments/assets/220ad21b-8937-428a-a214-53d4d32f7de9" />
 
-> ✍️ **TODO (User Input):** [Recommended scanner hardware mounting, stand height, and protective casing for your warehouse stations.]
+✍️ **TODO (User Input):** [Recommended scanner hardware mounting, stand height, and protective casing for your warehouse stations.]
 
 ---
 
