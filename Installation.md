@@ -41,54 +41,6 @@ If your InvenTree instance allows package installation via the Web UI:
 
 ---
 
-### Method 2: Docker / Container Deployment (Recommended for Production)
-
-For Docker-managed InvenTree installations (e.g. `docker-compose.yml`):
-
-#### 1. Add to `plugins.txt`
-In your persistent InvenTree data directory, edit or create `plugins.txt`:
-```text
-inventree-smart-parts>=1.1.1
-```
-
-#### 2. Ensure Environment Variables Enable Plugins
-In your `.env` or Docker configuration file, confirm plugin loading is enabled:
-```ini
-INVENTREE_PLUGINS_ENABLED=True
-```
-
-#### 3. Restart Container Stack
-Recreate or restart the containers so the InvenTree entrypoint installs the new plugin:
-```bash
-docker compose down
-docker compose up -d
-```
-
-> 📸 **TODO (Screenshot):** [Docker container startup logs showing `inventree_smart_parts` successfully registered.]
-
----
-
-### Method 3: Local / Development Editable Install
-
-If you are developing the plugin or mounting a local clone:
-
-1. Clone the repository into your development directory:
-   ```bash
-   git clone https://github.com/0neShot/SmartParts.git
-   cd SmartParts
-   ```
-2. Mount the package directory into the InvenTree Docker container (e.g., via `docker-compose.yml` volume binding):
-   ```yaml
-   volumes:
-     - ./SmartParts_Release_v1.1.1/inventree_smart_parts:/home/inventree/data/plugins/inventree_smart_parts:ro
-   ```
-3. Run the development restart helper:
-   ```bash
-   make plugin
-   ```
-
----
-
 ## Enabling & Activating the Plugin
 
 Once installed, the plugin must be activated in the InvenTree registry:
