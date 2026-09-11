@@ -78,7 +78,7 @@ Verify your hardware setup directly inside SmartParts without opening an externa
 
 ---
 
-## 🌐 Global UI Scanner Wedge (`scanner_global.js`)
+## 🌐 Global UI Scanner Wedge (`scanner_global.js`) UPCOMING RELEASE;
 
 SmartParts injects a global hardware scanner wedge listener into the InvenTree web frontend (`/web/...`). Users can scan barcodes from any page (part details, stock views, purchase orders, dashboards, or settings) without clicking an input field or opening a modal first.
 
@@ -114,9 +114,6 @@ When scanning distributor component packaging (Mouser, DigiKey, etc.):
 * **On General InvenTree Pages:** If the component exists in InvenTree, the user is navigated directly to `/web/part/<id>/`. If unknown, a confirmation modal appears prompting to import the part via SmartParts.
 * **On SmartParts Pages & Panels (`isSmartPartsActive()`):** When already viewing the SmartParts Dashboard (`/plugin/smartparts/`) or an embedded panel (`#sp-root`, `data-smartparts-panel`, `#searchForm`), the global redirect/modal prompt is **completely suppressed**. The scanned MPN is forwarded directly to the active panel's search input (`#sp-mpn`) or search function (`_smartparts_panel_search(mpn)`), initiating lookup without intrusive popups.
 
-### 4. Coexistence with PureScan Terminal & Local Scanners
-* **PureScan Terminal Exclusion:** On the dedicated kiosk route (`/plugin/smartparts/purescan/`), `scanner_global.js` yields immediately, allowing PureScan's zero-click terminal engine to take exclusive control.
-* **Event Deduplication:** Events flagged with `e._handledBySmartParts = true` or `window._smartparts_local_scanner_active = true` are bypassed by the global listener to prevent double-processing.
 
 ---
 
